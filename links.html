@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>روابط دعوة ليلة شهد</title>
+<link href="https://fonts.googleapis.com/css2?family=Aref+Ruqaa:wght@700&family=Amiri:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--red:#732a27;--deep:#5a1f1d;--cream:#f6e9d8;--gold:#e9cfa6}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--red);color:var(--cream);font:17px/1.6 "Amiri",serif}
+main{max-width:720px;margin:0 auto;padding:28px 16px 60px}
+h1{font:700 40px/1.1 "Aref Ruqaa",serif;margin:0 0 6px}
+p{margin:0 0 18px;color:var(--gold)}
+label{display:block;font-weight:700;margin:16px 0 6px}
+textarea,input,select{width:100%;font:16px/1.6 "Amiri",serif;background:var(--deep);color:var(--cream);border:1px solid #9a4b46;border-radius:10px;padding:10px 12px}
+textarea{min-height:180px}
+input{direction:ltr;text-align:left}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+button,.btn{font:700 16px "Amiri",serif;min-height:44px;padding:8px 16px;border-radius:10px;border:0;background:var(--cream);color:var(--red);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
+.ghost{background:transparent;color:var(--cream);border:1px solid var(--gold)}
+ul{list-style:none;padding:0;margin:22px 0 0}
+li{background:var(--deep);border-radius:12px;padding:12px 14px;margin-bottom:10px;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
+li b{flex:1 1 160px;font-size:19px}
+li small{display:block;font-weight:400;color:var(--gold);direction:ltr;text-align:right;overflow-wrap:anywhere;font-size:13px}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+</style>
+</head>
+<body>
+<main>
+  <h1>روابط ليلة شهد</h1>
+  <p>اكتب أسماء المدعوات، كل اسم في سطر، واكتب عدد المدعوين بعد الاسم مع شرطة، مثل: نورة - 3. بدون رقم يكون العدد شخص واحد. كل دعوة لها باركود واحد يظهر فيه عدد المدعوين.</p>
+
+  <label for="names">الأسماء</label>
+  <textarea id="names" placeholder="نورة محمد - 2&#10;مريم&#10;عائلة أم خالد - 5"></textarea>
+
+  <label for="ttl">اللقب</label>
+  <select id="ttl"><option value="0">بدون لقب (إلى الغالية)</option><option value="1">الفاضلة / ... المحترمة</option><option value="2">الفاضل / ... المحترم</option></select>
+
+  <label for="base">رابط الموقع</label>
+  <input id="base" type="url">
+
+  <label for="msg">نص رسالة الواتساب ({الاسم} و {الرابط} يتبدلون تلقائياً)</label>
+  <textarea id="msg" style="min-height:110px"></textarea>
+
+  <div class="row"><button id="go">اصنع الروابط</button><button id="all" class="ghost" hidden>انسخ كل الروابط</button></div>
+  <ul id="out"></ul>
+</main>
+<script>
+{
+  const $ = id => document.getElementById(id);
+  const toHex = s => [...new TextEncoder().encode(s)].map(b => b.toString(16).padStart(2, '0')).join('');
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const store = {
+    get(k, d) { try { return localStorage.getItem(k) ?? d; } catch { return d; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch {} }
+  };
+  const defBase = location.origin.startsWith('http') && !location.hostname.endsWith('claude.ai') && !location.hostname.endsWith('claudeusercontent.com') ? location.origin + location.pathname.replace(/links\.html$/, '') : 'https://kingnoofu.github.io/shahadhenna/';
+  const defMsg = 'الغالية {الاسم}\nتتشرف السيدة شهلا يوسف عيسى كنعاني بدعوتكن لحفل حناء ابنتها الغالية شهد، يوم السبت 26.12.2026 الساعة 8:00 مساءً في فندق ويندام الدوحة - الخليج الغربي.\n\nافتحي دعوتك من هنا:\n{الرابط}';
+  $('names').value = store.get('hn-names', '');
+  $('base').value = store.get('hn-base', defBase);
+  $('msg').value = store.get('hn-msg', defMsg);
+  $('ttl').value = store.get('hn-ttl', '0');
+
+  let items = [];
+  const build = () => {
+    const base = $('base').value.trim();
+    store.set('hn-names', $('names').value); store.set('hn-base', base); store.set('hn-msg', $('msg').value); store.set('hn-ttl', $('ttl').value);
+    items = $('names').value.split('\n').map(l => l.trim()).filter(Boolean).map(l => {
+      const m = l.match(/^(.*?)\s*[-–—]\s*(\d+)\s*$/);
+      const name = (m ? m[1] : l).trim(), c = m ? m[2] : '';
+      const id = Array.from(crypto.getRandomValues(new Uint8Array(6)), b => 'abcdefghjkmnpqrstuvwxyz23456789'[b % 31]).join('');
+      const url = base + '#g-' + toHex(name) + '-' + (c || 1) + '-' + $('ttl').value + '-' + id;
+      const text = $('msg').value.replaceAll('{الاسم}', name).replaceAll('{الرابط}', url);
+      return { name, c, url, text };
+    });
+    $('out').innerHTML = items.map((it, i) => `<li><b>${esc(it.name)} <span style="font-weight:400;color:var(--gold)">(${esc(it.c || 1)})</span><small>${esc(it.url)}</small></b>
+      <a class="btn" href="https://wa.me/?text=${encodeURIComponent(it.text)}" target="_blank" rel="noopener">واتساب</a>
+      <button class="ghost" data-i="${i}">نسخ</button></li>`).join('');
+    $('all').hidden = !items.length;
+  };
+  const copy = async (t, b) => {
+    try { await navigator.clipboard.writeText(t); const o = b.textContent; b.textContent = 'تم النسخ'; setTimeout(() => b.textContent = o, 1500); }
+    catch { b.textContent = 'انسخ يدوياً'; }
+  };
+  $('go').addEventListener('click', build);
+  $('out').addEventListener('click', e => { const b = e.target.closest('button[data-i]'); if (b) copy(items[b.dataset.i].text, b); });
+  $('all').addEventListener('click', e => copy(items.map(it => it.name + '\n' + it.url).join('\n\n'), e.target));
+  if ($('names').value.trim()) build();
+}
+</script>
+</body>
+</html>

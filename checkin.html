@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>تسجيل الحضور — ليلة شهد</title>
+<link href="https://fonts.googleapis.com/css2?family=Aref+Ruqaa:wght@700&family=Amiri:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--red:#732a27;--deep:#5a1f1d;--cream:#f6e9d8;--gold:#e9cfa6;--ok:#2f7d4f;--warn:#b8741a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--red);color:var(--cream);font:17px/1.6 "Amiri",serif}
+main{max-width:520px;margin:0 auto;padding:18px 16px 40px}
+h1{font:700 34px/1.1 "Aref Ruqaa",serif;margin:0;text-align:center}
+.tabs{display:flex;gap:8px;margin:16px 0}
+.tabs button{flex:1}
+button{font:700 17px "Amiri",serif;min-height:48px;padding:8px 16px;border-radius:12px;border:0;background:var(--cream);color:var(--red);cursor:pointer}
+button.ghost{background:transparent;color:var(--cream);border:1px solid var(--gold)}
+button:disabled{opacity:.4}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.view[hidden]{display:none}
+.cam[hidden],.hint[hidden]{display:none}
+.cam{position:relative;border-radius:16px;overflow:hidden;background:#000;aspect-ratio:1}
+.cam video{width:100%;height:100%;object-fit:cover;display:block}
+.cam::after{content:"";position:absolute;inset:16%;border:3px solid var(--gold);border-radius:18px;box-shadow:0 0 0 999px rgba(0,0,0,.35)}
+.hint{text-align:center;color:var(--gold);margin:10px 0 0}
+.card{background:var(--cream);color:var(--red);border-radius:18px;padding:22px 18px;text-align:center;margin-top:14px}
+.card .nm{font:700 26px/1.3 "Amiri",serif}
+.card .inv{font-size:20px;margin-top:4px}
+.card .inv b{font-size:28px}
+.stepper{direction:ltr;display:flex;align-items:center;justify-content:center;gap:18px;margin:18px 0 6px}
+.stepper button{width:56px;height:56px;border-radius:50%;font-size:28px;line-height:1;background:var(--red);color:var(--cream);padding:0}
+.stepper output{font:700 46px/1 "Amiri",serif;min-width:70px}
+.lbl{color:#5a1f1d}
+.chips{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:8px 0 0}
+.chips button{min-height:40px;padding:4px 12px;font-size:15px;background:#ecdcc4;color:var(--red)}
+.alert{border-radius:12px;padding:10px 12px;margin-top:14px;font-weight:700}
+.alert.dup{background:var(--warn);color:#fff}
+.alert.ok{background:var(--ok);color:#fff}
+.alert.bad{background:#3b1110;color:#fff}
+.row{display:flex;gap:10px;margin-top:16px}
+.row button{flex:1}
+.sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:6px 0 14px}
+.sum div{background:var(--deep);border-radius:12px;padding:10px;text-align:center}
+.sum b{display:block;font-size:28px;line-height:1.1}
+.sum span{font-size:13px;color:var(--gold)}
+ul{list-style:none;padding:0;margin:0}
+li{background:var(--deep);border-radius:12px;padding:10px 12px;margin-bottom:8px;display:flex;justify-content:space-between;gap:10px}
+li small{color:var(--gold)}
+input[type=search]{width:100%;font:16px "Amiri",serif;padding:10px 12px;border-radius:10px;border:1px solid #9a4b46;background:var(--deep);color:var(--cream);margin-bottom:10px}
+dialog{border:0;border-radius:16px;background:var(--cream);color:var(--red);max-width:340px}
+dialog::backdrop{background:rgba(0,0,0,.5)}
+</style>
+</head>
+<body>
+<main>
+  <h1>تسجيل الحضور</h1>
+  <div class="tabs"><button id="tScan">مسح الباركود</button><button id="tLog" class="ghost">سجل الحضور</button></div>
+
+  <section class="view" id="vScan">
+    <div class="cam" id="cam"><video id="vid" playsinline muted></video></div>
+    <p class="hint" id="camHint">وجّهي الكاميرا على باركود الضيفة</p>
+    <button id="camStart" class="ghost" style="width:100%;margin-top:10px" hidden>تشغيل الكاميرا</button>
+    <div id="result"></div>
+  </section>
+
+  <section class="view" id="vLog" hidden>
+    <div class="sum"><div><b id="sG">0</b><span>دعوات وصلت</span></div><div><b id="sA">0</b><span>شخص حضر</span></div><div><b id="sI">0</b><span>من المدعوين</span></div></div>
+    <input type="search" id="q" placeholder="ابحثي بالاسم">
+    <ul id="list"></ul>
+    <div class="row"><button id="copy" class="ghost">نسخ السجل</button><button id="clear" class="ghost">مسح السجل</button></div>
+    <p class="hint">السجل محفوظ على هذا الجهاز فقط</p>
+  </section>
+</main>
+
+<dialog id="dlg"><p id="dlgT"></p><div class="row"><button id="dlgY">نعم</button><button id="dlgN" class="ghost" style="color:var(--red);border-color:var(--red)">إلغاء</button></div></dialog>
+
+<script src="jsQR.js"></script>
+<script>
+{
+  const $ = id => document.getElementById(id);
+  const KEY = 'laylat-shahad-checkins';
+  const load = () => { try { return JSON.parse(localStorage.getItem(KEY) || '{}'); } catch { return {}; } };
+  const save = o => { try { localStorage.setItem(KEY, JSON.stringify(o)); return true; } catch { return false; } };
+  const fromHex = h => { try { return new TextDecoder().decode(new Uint8Array(h.match(/../g).map(x => parseInt(x, 16)))); } catch { return ''; } };
+  const parse = s => {
+    const m = String(s).match(/g-([0-9a-f]+)-(\d+)(?:-([0-2]))?(?:-([a-z0-9]{4,12}))?/i);
+    if (!m) return null;
+    const name = fromHex(m[1]);
+    return name ? { id: (m[4] || m[1]).toLowerCase(), name, count: Math.max(1, Math.min(20, +m[2])), t: +(m[3] || 0) } : null;
+  };
+  const shown = g => g.t == 1 ? 'الفاضلة / ' + g.name + ' المحترمة' : g.t == 2 ? 'الفاضل / ' + g.name + ' المحترم' : g.name;
+  const time = ms => new Date(ms).toLocaleTimeString('ar-QA-u-nu-latn', { hour: 'numeric', minute: '2-digit' });
+  const ask = (text) => new Promise(res => {
+    const d = $('dlg'); $('dlgT').textContent = text;
+    const done = v => { d.close(); $('dlgY').onclick = $('dlgN').onclick = null; res(v); };
+    $('dlgY').onclick = () => done(true); $('dlgN').onclick = () => done(false);
+    d.showModal();
+  });
+
+  // ---------- result card ----------
+  let current = null, paused = false;
+  const showGuest = g => {
+    current = g; paused = true;
+    $('cam').hidden = true; $('camHint').hidden = true;
+    const rec = load()[g.id];
+    let n = rec ? rec.attended : g.count;
+    const r = $('result');
+    r.innerHTML = `<div class="card">
+      <div class="nm"></div>
+      <div class="inv">عدد المدعوين: <b>${g.count}</b></div>
+      <div class="lbl" style="margin-top:14px">كم شخص حضر؟</div>
+      <div class="stepper"><button id="minus" aria-label="أقل">−</button><output id="num"></output><button id="plus" aria-label="أكثر">+</button></div>
+      <div class="chips" id="chips"></div>
+      <div id="msg"></div>
+      <div class="row"><button id="saveB" style="background:var(--red);color:var(--cream)">تسجيل الحضور</button><button id="nextB" class="ghost" style="color:var(--red);border-color:var(--red)">التالي</button></div>
+    </div>`;
+    r.querySelector('.nm').textContent = shown(g);
+    const msg = $('msg');
+    if (rec) {
+      msg.innerHTML = '<div class="alert dup"></div>';
+      msg.firstChild.textContent = 'تم تسجيلها من قبل الساعة ' + time(rec.at) + ' — حضر ' + rec.attended + ' من ' + g.count;
+      $('saveB').textContent = 'تعديل العدد';
+    }
+    const set = v => { n = Math.max(0, Math.min(g.count, v)); $('num').textContent = n; $('minus').disabled = n <= 0; $('plus').disabled = n >= g.count; };
+    $('chips').innerHTML = Array.from({ length: g.count }, (_, i) => `<button data-v="${i + 1}">${i + 1}</button>`).join('');
+    $('chips').onclick = e => { const b = e.target.closest('button'); if (b) set(+b.dataset.v); };
+    $('minus').onclick = () => set(n - 1);
+    $('plus').onclick = () => set(n + 1);
+    set(n);
+    $('saveB').onclick = () => {
+      const all = load();
+      all[g.id] = { name: g.name, t: g.t, invited: g.count, attended: n, at: Date.now() };
+      const ok = save(all);
+      msg.innerHTML = '<div class="alert ' + (ok ? 'ok' : 'bad') + '"></div>';
+      msg.firstChild.textContent = ok ? 'تم تسجيل حضور ' + n + ' من ' + g.count : 'تعذر الحفظ على هذا الجهاز';
+      $('saveB').textContent = 'تعديل العدد';
+      if (navigator.vibrate) navigator.vibrate(80);
+      renderLog();
+    };
+    $('nextB').onclick = next;
+    r.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+  const next = () => {
+    current = null; paused = false; $('result').innerHTML = '';
+    $('cam').hidden = false; $('camHint').hidden = false;
+    if (location.hash) history.replaceState(null, '', location.pathname);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    startCam();
+  };
+  const badCode = () => {
+    $('result').innerHTML = '<div class="alert bad">هذا الباركود ليس من دعوات ليلة شهد</div>';
+    setTimeout(() => { if (!current) $('result').innerHTML = ''; }, 2500);
+  };
+
+  // ---------- camera scanner ----------
+  const vid = $('vid'), cv = document.createElement('canvas'), cx = cv.getContext('2d', { willReadFrequently: true });
+  let stream = null, detector = null, last = '', lastAt = 0;
+  if ('BarcodeDetector' in window) { try { detector = new BarcodeDetector({ formats: ['qr_code'] }); } catch {} }
+  const startCam = async () => {
+    if (stream) { loop(); return; }
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
+      vid.srcObject = stream; await vid.play();
+      $('camStart').hidden = true; $('camHint').textContent = 'وجّهي الكاميرا على باركود الضيفة';
+      loop();
+    } catch (e) {
+      $('camStart').hidden = false;
+      $('camHint').textContent = 'اسمحي للموقع باستخدام الكاميرا، أو امسحي الباركود بكاميرا الجوال مباشرة';
+    }
+  };
+  const found = txt => {
+    const now = Date.now();
+    if (txt === last && now - lastAt < 3000) return;
+    last = txt; lastAt = now;
+    const g = parse(txt);
+    g ? showGuest(g) : badCode();
+  };
+  const loop = async () => {
+    if (paused || !stream) return;
+    if (vid.readyState >= 2) {
+      try {
+        if (detector) {
+          const r = await detector.detect(vid);
+          if (r.length) found(r[0].rawValue);
+        } else if (window.jsQR) {
+          const w = 480, h = Math.round(vid.videoHeight / vid.videoWidth * w) || 480;
+          cv.width = w; cv.height = h; cx.drawImage(vid, 0, 0, w, h);
+          const r = jsQR(cx.getImageData(0, 0, w, h).data, w, h, { inversionAttempts: 'dontInvert' });
+          if (r) found(r.data);
+        }
+      } catch {}
+    }
+    if (!paused) setTimeout(() => requestAnimationFrame(loop), 120);
+  };
+  $('camStart').onclick = startCam;
+
+  // ---------- log ----------
+  const renderLog = () => {
+    const all = Object.values(load()).sort((a, b) => b.at - a.at);
+    $('sG').textContent = all.length;
+    $('sA').textContent = all.reduce((s, r) => s + r.attended, 0);
+    $('sI').textContent = all.reduce((s, r) => s + r.invited, 0);
+    const q = $('q').value.trim();
+    const rows = q ? all.filter(r => r.name.includes(q)) : all;
+    $('list').innerHTML = '';
+    rows.forEach(r => {
+      const li = document.createElement('li');
+      const a = document.createElement('div'), b = document.createElement('small');
+      a.textContent = shown(r); b.textContent = 'حضر ' + r.attended + ' من ' + r.invited + ' · ' + time(r.at);
+      li.append(a, b); $('list').appendChild(li);
+    });
+    if (!rows.length) $('list').innerHTML = '<li><small>لا يوجد تسجيلات بعد</small></li>';
+  };
+  $('q').oninput = renderLog;
+  $('copy').onclick = async e => {
+    const all = Object.values(load()).sort((a, b) => a.at - b.at);
+    const txt = 'الاسم\tالمدعوين\tالحضور\tالوقت\n' + all.map(r => [r.name, r.invited, r.attended, time(r.at)].join('\t')).join('\n');
+    try { await navigator.clipboard.writeText(txt); e.target.textContent = 'تم النسخ'; } catch { e.target.textContent = 'تعذر النسخ'; }
+    setTimeout(() => e.target.textContent = 'نسخ السجل', 1800);
+  };
+  $('clear').onclick = async () => { if (await ask('مسح كل سجل الحضور من هذا الجهاز؟ لا يمكن التراجع.')) { save({}); renderLog(); } };
+
+  const tab = v => {
+    $('vScan').hidden = v !== 'scan'; $('vLog').hidden = v !== 'log';
+    $('tScan').className = v === 'scan' ? '' : 'ghost'; $('tLog').className = v === 'log' ? '' : 'ghost';
+    if (v === 'log') { paused = true; renderLog(); } else if (!current) { paused = false; startCam(); }
+  };
+  $('tScan').onclick = () => tab('scan');
+  $('tLog').onclick = () => tab('log');
+
+  // opened straight from the phone camera with a guest code in the link
+  const g0 = parse(location.hash);
+  if (g0) showGuest(g0); else startCam();
+  renderLog();
+}
+</script>
+</body>
+</html>
