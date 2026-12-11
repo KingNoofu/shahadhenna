@@ -171,12 +171,12 @@ body:not(.locked) .s1 img{animation-play-state:running}
     nm[0].textContent = shown(g);
     nm[1].textContent = 'عدد المدعوين: ' + g.count;
     nm[1].style.marginTop = '1cqw';
-    const code = (location.hash.match(/g-[0-9a-f]+-\d+(?:-[0-2])?(?:-[a-z0-9]{4,12})?/i) || [])[0] || ('g-' + [...new TextEncoder().encode(g.name)].map(b => b.toString(16).padStart(2, '0')).join('') + '-' + g.count + '-' + g.t);
-    const base = location.href.split(/[?#]/)[0].replace(/index\.html$/, '');
+    const hex = [...new TextEncoder().encode(g.name)].map(b => b.toString(16).padStart(2, '0')).join('');
+    const payload = 'LSH1:' + (g.id || hex.slice(0, 12)) + ':' + g.count + ':' + hex;
     try {
       qrcode.stringToBytes = s => Array.from(new TextEncoder().encode(s));
       const q = qrcode(0, 'M');
-      q.addData(base + 'checkin.html#' + code, 'Byte');
+      q.addData(payload, 'Byte');
       q.make();
       tk.querySelector('.c').innerHTML = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true });
     } catch (e) { console.log(e); }
