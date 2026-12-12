@@ -36,11 +36,19 @@ button.ghost{background:transparent;color:var(--cream);border:1px solid var(--go
 .state.all{background:var(--ok);color:#fff}
 .tip{text-align:center;font-size:14px;color:#8a706c;margin:10px 0 0}
 .seats{display:grid;gap:8px;margin-top:10px}
-.seat{display:flex;align-items:center;justify-content:space-between;min-height:58px;border-radius:12px;padding:8px 16px;font-size:20px;font-weight:600;border:2px solid #e0d6cc;background:#fff;color:#2b1a19;width:100%;text-align:start;transition:background .15s,border-color .15s}
-.seat small{font-size:15px;font-weight:600}
-.seat.done{background:var(--ok);border-color:var(--ok);color:#fff}
+.seat{display:flex;align-items:center;gap:14px;min-height:64px;border-radius:14px;padding:8px 16px;font-size:21px;font-weight:600;border:2px solid #e0d6cc;background:#fff;color:#2b1a19;width:100%;text-align:start;transition:background .15s,border-color .15s}
+.seat .box{flex:none;width:32px;height:32px;border-radius:6px;border:2px solid #9e8f8c;background:#fff;display:grid;place-items:center}
+.seat .lbl{flex:1}
+.seat small{font-size:15px;font-weight:600;color:var(--ok)}
+.seat.done{background:var(--okbg);border-color:var(--ok)}
+.seat.done .box{background:var(--ok);border-color:var(--ok)}
+.seat.done .box::after{content:"";width:9px;height:17px;border:solid #fff;border-width:0 4px 4px 0;transform:translateY(-2px) rotate(45deg)}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
+.acts .fin{margin:0}
+.allb{background:var(--okbg);color:var(--ok);border:1px solid var(--ok);font-size:18px}
 .seat:active{transform:scale(.98)}
 .fin{margin-top:14px;width:100%;background:var(--red);color:#fff;font-size:19px}
+.acts:has(> :only-child){grid-template-columns:1fr}
 .toast{margin-top:10px;text-align:center;font-weight:600;color:var(--ok);min-height:24px}
 .msg{margin-top:10px;border-radius:12px;padding:10px;text-align:center;font-weight:700;color:#fff;background:#3b1110}
 .big{background:#fff;color:var(--ok);border-radius:16px;padding:14px;text-align:center;margin-bottom:10px}
@@ -59,22 +67,13 @@ li.full{border-inline-start-color:#66bb6a}li.part{border-inline-start-color:#ffa
 li b{font-size:17px;font-weight:600}
 li .c{font-size:19px;font-weight:700;text-align:center;direction:ltr}
 li small{color:var(--gold);grid-column:1/-1;font-size:14px}
-.gate{max-width:340px;margin:18vh auto 0;text-align:center;padding:0 16px}
-.gate p{color:var(--gold)}
 </style>
 </head>
 <body>
 <button class="lang" id="lang" aria-label="Language">English</button>
 
-<section class="gate" id="gate" hidden>
-  <h1 data-t="brand"></h1>
-  <p data-t="staffOnly"></p>
-  <input id="pin" type="password" inputmode="numeric" autocomplete="off">
-  <button id="pinGo" style="width:100%" data-t="enter"></button>
-  <p id="pinMsg"></p>
-</section>
 
-<main id="app" hidden>
+<main id="app">
   <div class="top"><h1 data-t="title"></h1><div class="sync" id="sync"><i></i><span></span></div></div>
   <div class="tabs"><button id="tScan" data-t="scanTab"></button><button id="tLog" class="ghost" data-t="logTab"></button></div>
 
@@ -98,7 +97,6 @@ li small{color:var(--gold);grid-column:1/-1;font-size:14px}
 <script>
 {
   const API = 'https://script.google.com/macros/s/AKfycby1pw1wjuc2pW2omr66tmIZ6OcrLurIsY0DKkPHp9Q50xGvcLYDIz9Mo29qhl0lZ6oT3A/exec';
-  const PIN_HASH = '7b9d272d23ec96c9a96bd6f0fe93c49a5be2a97169dfc581bcb4e2bb073409c7';
   const $ = id => document.getElementById(id);
   const S = {
     get: (k, d) => { try { const v = localStorage.getItem('ls-' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
@@ -113,7 +111,7 @@ li small{color:var(--gold);grid-column:1/-1;font-size:14px}
       camHint: 'وجّهي الكاميرا على باركود الضيفة', camAllow: 'اسمحي للبرنامج باستخدام الكاميرا', camStart: 'تشغيل الكاميرا',
       invites: n => 'عدد الدعوات: ' + n, seat: i => 'دعوة ' + i, arrived: 'حضر',
       none: 'ما حضر أحد بعد', part: (a, n) => 'حضر ' + a + ' من ' + n, all: 'حضروا جميعاً',
-      tip: 'اضغطي على الدعوة لتسجيل الحضور، واضغطي عليها مرة ثانية للإلغاء',
+      tip: 'اختاري الدعوات اللي وصلت، واضغطي مرة ثانية للإلغاء', allIn: 'الكل وصل',
       done: 'تم', added: 'تم تسجيل الحضور', removed: 'تم إلغاء الحضور', bad: 'هذا الباركود ليس من دعوات ليلة شهد',
       totalIn: 'مجموع الحضور', totalInv: 'مجموع المدعوين', invArrived: 'دعوات وصلت', notYet: 'باقي ما وصلوا',
       search: 'ابحثي بالاسم', fAll: 'الكل', fIn: 'حضروا', fOut: 'ما حضروا',
@@ -127,7 +125,7 @@ li small{color:var(--gold);grid-column:1/-1;font-size:14px}
       camHint: "Point the camera at the guest's barcode", camAllow: 'Please allow camera access', camStart: 'Start camera',
       invites: n => 'Invitations: ' + n, seat: i => 'Invite ' + i, arrived: 'Arrived',
       none: 'No one has arrived yet', part: (a, n) => a + ' of ' + n + ' arrived', all: 'All arrived',
-      tip: 'Tap an invite to check it in. Tap it again to undo.',
+      tip: 'Tick the invites that arrived. Tap again to untick.', allIn: 'All arrived',
       done: 'Done', added: 'Checked in', removed: 'Check-in removed', bad: "This barcode isn't a Laylat Shahad invitation",
       totalIn: 'Total arrived', totalInv: 'Total invited', invArrived: 'Invitations arrived', notYet: 'Not arrived yet',
       search: 'Search by name', fAll: 'All', fIn: 'Arrived', fOut: 'Not arrived',
@@ -141,24 +139,29 @@ li small{color:var(--gold);grid-column:1/-1;font-size:14px}
 
   const fromHex = h => { try { return new TextDecoder().decode(new Uint8Array(h.match(/../g).map(x => parseInt(x, 16)))); } catch { return ''; } };
   const time = ms => ms ? new Date(ms).toLocaleTimeString(t('locale'), { hour: 'numeric', minute: '2-digit' }) : '';
-  const sha = async s => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))].map(b => b.toString(16).padStart(2, '0')).join('');
   const synced = /^https?:\/\//.test(API);
 
   // ---------- data ----------
   let guests = S.get('guests', {});
   let queue = S.get('queue', []);
-  let key = S.get('pin', '');
+  const key = '7929';
   let current = null, paused = false, toast = '';
   let stream = null, detector = null, last = '', lastAt = 0, camFailed = false;
   let filter = 'all', busy = false, started = false;
   const syncState = { s: '', k: 'connecting', n: 0 };
 
-  const local = id => {
+  const seats = id => {
     const g = guests[id];
-    const pend = queue.filter(q => q.id === id).reduce((s, q) => s + q.delta, 0);
     const count = g ? g.count : (queue.find(q => q.id === id) || {}).count || 1;
-    return Math.max(0, Math.min(count, (g ? g.attended || 0 : 0) + pend));
+    let s = g && g.seats ? g.seats : '1'.repeat(Math.min(count, g ? g.attended || 0 : 0));
+    s = (s + '0'.repeat(count)).slice(0, count).split('');
+    queue.filter(q => q.id === id).forEach(q => {
+      if (q.op === 'seat') { if (q.i < count) s[q.i] = q.on ? '1' : '0'; }
+      else { let d = q.delta || 0; for (let i = 0; i < count && d > 0; i++) if (s[i] === '0') { s[i] = '1'; d--; } for (let i = count - 1; i >= 0 && d < 0; i--) if (s[i] === '1') { s[i] = '0'; d++; } }
+    });
+    return s.join('');
   };
+  const local = id => seats(id).split('1').length - 1;
   const call = async body => {
     const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ key }, body)) });
     const j = await r.json();
@@ -179,13 +182,12 @@ li small{color:var(--gold);grid-column:1/-1;font-size:14px}
     try {
       while (queue.length) {
         const q = queue[0];
-        await call({ action: 'add', id: q.id, name: q.name, count: q.count, delta: q.delta });
+        await call(q.op === 'seat' ? { action: 'seat', id: q.id, name: q.name, count: q.count, i: q.i, on: q.on } : { action: 'add', id: q.id, name: q.name, count: q.count, delta: q.delta });
         queue.shift(); S.set('queue', queue);
       }
       await call({ action: 'list' });
       setSync('on', 'synced', Date.now());
     } catch (e) {
-      if (String(e.message) === 'pin') { S.set('pin', ''); location.reload(); return; }
       queue.length ? setSync('off', 'waiting', queue.length) : setSync('off', 'offline');
     } finally {
       busy = false; render();
@@ -199,10 +201,8 @@ li small{color:var(--gold);grid-column:1/-1;font-size:14px}
     document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
     document.querySelectorAll('[data-t]').forEach(el => el.textContent = t(el.dataset.t));
     $('lang').textContent = t('langBtn');
-    $('pin').placeholder = t('pin'); $('pin').setAttribute('aria-label', t('pin'));
     $('q').placeholder = t('search'); $('q').setAttribute('aria-label', t('search'));
     $('camHint').textContent = camFailed ? t('camAllow') : t('camHint');
-    if ($('pinMsg').textContent) $('pinMsg').textContent = t('wrong');
     document.title = t('title') + ' — ' + t('brand');
     setSync(syncState.s, syncState.k, syncState.n);
     render();
@@ -213,16 +213,9 @@ li small{color:var(--gold);grid-column:1/-1;font-size:14px}
   // ---------- passcode ----------
   const start = () => {
     if (started) return; started = true;
-    $('gate').hidden = true; $('app').hidden = false;
+    $('app').hidden = false;
     flush(); setInterval(flush, 8000); startCam();
   };
-  $('pinGo').onclick = async () => {
-    const v = $('pin').value.trim();
-    if (!v) return;
-    if (await sha('ls-' + v) !== PIN_HASH) { $('pinMsg').textContent = t('wrong'); return; }
-    key = v; S.set('pin', v); start();
-  };
-  $('pin').addEventListener('keydown', e => { if (e.key === 'Enter') $('pinGo').click(); });
 
   // ---------- guest card ----------
   const parse = s => {
@@ -243,17 +236,26 @@ li small{color:var(--gold);grid-column:1/-1;font-size:14px}
     let h = `<div class="card"><div class="nm"></div><div class="inv">${t('invites')(count)}</div>`;
     h += `<div class="state ${st[0]}">${st[1]}${done && g.first ? ' · ' + time(g.first) : ''}</div>`;
     h += `<p class="tip">${t('tip')}</p><div class="seats">`;
-    for (let i = 1; i <= count; i++) {
-      const on = i <= done;
-      h += `<button class="seat${on ? ' done' : ''}" data-on="${on ? 1 : 0}" aria-pressed="${on}">${t('seat')(i)}<small>${on ? '✓ ' + t('arrived') : ''}</small></button>`;
+    const st2 = seats(g0.id);
+    for (let i = 0; i < count; i++) {
+      const on = st2[i] === '1';
+      h += `<button class="seat${on ? ' done' : ''}" role="checkbox" aria-checked="${on}" data-i="${i}" data-on="${on ? 1 : 0}"><span class="box" aria-hidden="true"></span><span class="lbl">${t('seat')(i + 1)}</span><small>${on ? t('arrived') : ''}</small></button>`;
     }
-    h += `</div><div class="toast" id="toast"></div><button class="fin" id="finB">${t('done')}</button></div>`;
+    h += `</div><div class="toast" id="toast"></div><div class="acts"><button class="fin" id="finB">${t('done')}</button>${done < count ? `<button class="allb" id="allB">${t('allIn')}</button>` : ''}</div></div>`;
     $('result').innerHTML = h;
     $('result').querySelector('.nm').textContent = name;
     $('toast').textContent = toast ? t(toast) : '';
+    const allB = $('allB');
+    if (allB) allB.onclick = () => {
+      const s = seats(g0.id);
+      for (let i = 0; i < count; i++) if (s[i] !== '1') queue.push({ op: 'seat', id: g0.id, name, count, i, on: true, at: Date.now() });
+      S.set('queue', queue); toast = 'added';
+      if (navigator.vibrate) navigator.vibrate(70);
+      showGuest(g0); flush();
+    };
     $('result').querySelectorAll('button.seat').forEach(b => b.onclick = () => {
       const on = b.dataset.on === '1';
-      queue.push({ id: g0.id, name, count, delta: on ? -1 : 1, at: Date.now() }); S.set('queue', queue);
+      queue.push({ op: 'seat', id: g0.id, name, count, i: +b.dataset.i, on: !on, at: Date.now() }); S.set('queue', queue);
       toast = on ? 'removed' : 'added';
       if (navigator.vibrate) navigator.vibrate(on ? 30 : 70);
       showGuest(g0); flush();
@@ -350,7 +352,7 @@ li small{color:var(--gold);grid-column:1/-1;font-size:14px}
 
   window.__scan = found;
   applyLang();
-  if (key) start(); else $('gate').hidden = false;
+  start();
 }
 </script>
 </body>
