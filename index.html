@@ -170,7 +170,7 @@ body:not(.locked) .s1 img{animation-play-state:running}
     const tk = document.createElement('div');
     tk.className = 'tk rv';
     tk.innerHTML = '<div class="qr"><b class="t">SCAN ME</b><b class="r">SCAN ME</b><b class="bm">SCAN ME</b><b class="l">SCAN ME</b><div class="c"></div></div>';
-    document.getElementById('who').textContent = 'الفاضلة / ' + g.name;
+    document.getElementById('who').textContent = g.name;
     document.getElementById('cnt').textContent = 'عدد الدعوات: ' + g.count;
     const hex = [...new TextEncoder().encode(g.name)].map(b => b.toString(16).padStart(2, '0')).join('');
     const payload = 'LSH1:' + (g.id || hex.slice(0, 12)) + ':' + g.count + ':' + hex;
