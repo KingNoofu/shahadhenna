@@ -57,7 +57,7 @@ li small{display:block;font-weight:400;color:var(--gold);direction:ltr;text-alig
     set(k, v) { try { localStorage.setItem(k, v); } catch {} }
   };
   const defBase = location.origin.startsWith('http') && !location.hostname.endsWith('claude.ai') && !location.hostname.endsWith('claudeusercontent.com') ? location.origin + location.pathname.replace(/links\.html$/, '') : 'https://kingnoofu.github.io/shahadhenna/';
-  const defMsg = 'الغالية {الاسم}\nتتشرف السيدة شهلا يوسف عيسى كنعاني بدعوتكن لحفل حناء ابنتها الغالية شهد، يوم السبت 26.12.2026 الساعة 8:00 مساءً في فندق ويندام الدوحة - الخليج الغربي.\n\nافتحي دعوتك من هنا:\n{الرابط}';
+  const defMsg = 'الفاضلة {الاسم}\nتتشرف السيدة شهلا يوسف عيسى كنعاني بدعوتكن لحفل حناء ابنتها الغالية شهد، يوم السبت 26.12.2026 الساعة 8:00 مساءً في فندق ويندام الدوحة - الخليج الغربي.\n\nافتحي دعوتك من هنا:\n{الرابط}';
   $('names').value = store.get('hn-names', '');
   $('base').value = store.get('hn-base', defBase);
   $('msg').value = store.get('hn-msg', defMsg);
