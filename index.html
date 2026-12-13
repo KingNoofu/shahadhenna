@@ -105,6 +105,17 @@ body:not(.locked) .s1 img{animation-play-state:running}
   <div class="sl rv"><img src="details-m4.jpg" width="1080" height="150" alt="" loading="lazy"></div>
   <div class="sl rv"><img src="details-m5.jpg" width="1080" height="548" alt="" loading="lazy"></div>
   <a class="sl map rv" href="https://maps.app.goo.gl/AaT968KGguqup4Wa6?g_st=iw" target="_blank" rel="noopener" aria-label="افتحي موقع فندق ويندام الدوحة الخليج الغربي على الخريطة"><img src="details-loc.jpg" width="1080" height="880" alt="فندق ويندام الدوحة، الخليج الغربي. اضغط لفتح الموقع." loading="lazy"></a>
+<style>
+.cal{background:var(--red);padding:7cqw 7cqw 2cqw;text-align:center;container-type:inline-size}
+.cal a{display:inline-flex;align-items:center;justify-content:center;gap:2.4cqw;min-height:44px;width:100%;padding:3.4cqw 5cqw;border-radius:99px;background:var(--cream);color:var(--red);font:700 5cqw/1.2 "Amiri",serif;text-decoration:none;box-shadow:0 6px 18px rgba(0,0,0,.2)}
+.cal a svg{width:6cqw;height:6cqw;flex:none}
+.cal small{display:block;margin-top:2.6cqw;font:400 3.8cqw/1.4 "Amiri",serif;color:var(--gold)}
+.cal small a{all:unset;color:var(--cream);text-decoration:underline;cursor:pointer}
+</style>
+  <div class="cal rv" id="cal">
+    <a id="calBtn" href="henna.ics"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>أضيفي الموعد للتقويم</a>
+    <small>يذكّرك جوالك قبل الحفل بيوم وقبله بثلاث ساعات · <a id="gcal" href="https://calendar.google.com/calendar/render?action=TEMPLATE&amp;text=%D8%AD%D9%81%D9%84%20%D8%AD%D9%86%D8%A7%D8%A1%20%D8%B4%D9%87%D8%AF&amp;dates=20261226T170000Z/20261226T205900Z&amp;location=%D9%81%D9%86%D8%AF%D9%82%20%D9%88%D9%8A%D9%86%D8%AF%D8%A7%D9%85%20%D8%A7%D9%84%D8%AF%D9%88%D8%AD%D8%A9%20-%20%D8%A7%D9%84%D8%AE%D9%84%D9%8A%D8%AC%20%D8%A7%D9%84%D8%BA%D8%B1%D8%A8%D9%8A&amp;details=%D8%A7%D9%84%D8%A7%D8%B3%D8%AA%D9%82%D8%A8%D8%A7%D9%84%20%D8%A7%D9%84%D8%B3%D8%A7%D8%B9%D8%A9%208%3A00%20%D9%85%D8%B3%D8%A7%D8%A1%D9%8B" target="_blank" rel="noopener">تقويم Google</a></small>
+  </div>
   <style>
 .guest{background:var(--red);padding:9cqw 7cqw 10cqw;text-align:center;container-type:inline-size}
 .guest[hidden]{display:none}
@@ -182,6 +193,7 @@ body:not(.locked) .s1 img{animation-play-state:running}
     } catch (e) { console.log(e); }
     box.appendChild(tk);
   }
+  if (/android/i.test(navigator.userAgent)) { const gc = document.getElementById('gcal'); document.getElementById('calBtn').href = gc.href; document.getElementById('calBtn').target = '_blank'; }
   if (location.hash === '#maker') location.replace('links.html');
 
   const audio = document.getElementById('music');
