@@ -30,6 +30,7 @@ button.ghost{background:transparent;color:var(--cream);border:1px solid var(--go
 .hint{text-align:center;color:var(--gold);margin:10px 0 0;font-size:15px}
 .card{background:#fff;color:#2b1a19;border-radius:18px;padding:18px 16px 16px;margin-top:12px}
 .card .nm{font-size:24px;font-weight:700;text-align:center;line-height:1.3}
+.card.cxl{border:3px solid #c0392b}.state.cx{background:#c0392b;color:#fff;text-align:center;font-weight:700;font-size:20px;border-radius:12px;padding:10px;margin-top:10px}
 .card .inv{text-align:center;font-size:17px;color:#6d4c48;margin-top:2px}
 .state{margin:12px 0 0;border-radius:12px;padding:10px;text-align:center;font-weight:700;background:#f3ece4;color:#6d4c48}
 .state.part{background:var(--okbg);color:var(--ok)}
@@ -103,6 +104,9 @@ li small{color:var(--gold);grid-column:1/-1;font-size:14px}
     set: (k, v) => { try { localStorage.setItem('ls-' + k, JSON.stringify(v)); } catch {} }
   };
 
+  // invitations cancelled by the host: never shown, never checked in
+  const CANCELLED = new Set(['jhw5yd']);
+
   // ---------- language ----------
   const T = {
     ar: {
@@ -112,7 +116,7 @@ li small{color:var(--gold);grid-column:1/-1;font-size:14px}
       invites: n => 'عدد الدعوات: ' + n, seat: i => 'دعوة ' + i, arrived: 'حضر',
       none: 'ما حضر أحد بعد', part: (a, n) => 'حضر ' + a + ' من ' + n, all: 'حضروا جميعاً',
       tip: 'اختاري الدعوات اللي وصلت، واضغطي مرة ثانية للإلغاء', allIn: 'الكل وصل',
-      done: 'تم', added: 'تم تسجيل الحضور', removed: 'تم إلغاء الحضور', bad: 'هذا الباركود ليس من دعوات ليلة شهد',
+      done: 'تم', added: 'تم تسجيل الحضور', removed: 'تم إلغاء الحضور', bad: 'هذا الباركود ليس من دعوات ليلة شهد', cancelled: 'هذه الدعوة ملغاة', cancelledTip: 'لا يتم تسجيل الحضور بهذه الدعوة',
       totalIn: 'مجموع الحضور', totalInv: 'مجموع المدعوين', invArrived: 'دعوات وصلت', notYet: 'باقي ما وصلوا',
       search: 'ابحثي بالاسم', fAll: 'الكل', fIn: 'حضروا', fOut: 'ما حضروا',
       line: (a, n) => 'حضر ' + a + ' من ' + n + (n > 1 ? ' دعوات' : ' دعوة'), empty: 'لا يوجد أسماء',
@@ -126,7 +130,7 @@ li small{color:var(--gold);grid-column:1/-1;font-size:14px}
       invites: n => 'Invitations: ' + n, seat: i => 'Invite ' + i, arrived: 'Arrived',
       none: 'No one has arrived yet', part: (a, n) => a + ' of ' + n + ' arrived', all: 'All arrived',
       tip: 'Tick the invites that arrived. Tap again to untick.', allIn: 'All arrived',
-      done: 'Done', added: 'Checked in', removed: 'Check-in removed', bad: "This barcode isn't a Laylat Shahad invitation",
+      done: 'Done', added: 'Checked in', removed: 'Check-in removed', bad: "This barcode isn't a Laylat Shahad invitation", cancelled: 'This invitation is cancelled', cancelledTip: 'Check-in is not allowed with this invitation',
       totalIn: 'Total arrived', totalInv: 'Total invited', invArrived: 'Invitations arrived', notYet: 'Not arrived yet',
       search: 'Search by name', fAll: 'All', fIn: 'Arrived', fOut: 'Not arrived',
       line: (a, n) => a + ' of ' + n + ' arrived', empty: 'No names',
@@ -229,6 +233,13 @@ li small{color:var(--gold);grid-column:1/-1;font-size:14px}
   function showGuest(g0) {
     current = g0; paused = true;
     $('cam').hidden = true; $('camHint').hidden = true;
+    if (CANCELLED.has(g0.id)) {
+      $('result').innerHTML = `<div class="card cxl"><div class="nm"></div><div class="state cx">${t('cancelled')}</div><p class="tip">${t('cancelledTip')}</p><div class="acts"><button class="fin" id="finB">${t('done')}</button></div></div>`;
+      $('result').querySelector('.nm').textContent = g0.name;
+      if (navigator.vibrate) navigator.vibrate([80, 60, 80]);
+      $('finB').onclick = next;
+      return;
+    }
     const g = guests[g0.id] || {};
     const name = g.name || g0.name, count = g.count || g0.count;
     const done = local(g0.id);
@@ -317,6 +328,7 @@ li small{color:var(--gold);grid-column:1/-1;font-size:14px}
     const map = {};
     Object.values(guests).forEach(g => map[g.id] = Object.assign({}, g));
     queue.forEach(q => { if (!map[q.id]) map[q.id] = { id: q.id, name: q.name, count: q.count, attended: 0, first: q.at }; });
+    CANCELLED.forEach(id => delete map[id]);
     const all = Object.values(map).map(g => Object.assign(g, { a: local(g.id) }));
     const A = all.reduce((s, g) => s + g.a, 0), I = all.reduce((s, g) => s + g.count, 0), G = all.filter(g => g.a > 0).length;
     $('sA').textContent = A; $('sI').textContent = I; $('sG').textContent = G; $('sR').textContent = all.length - G;
